@@ -1,12 +1,18 @@
+DB_ROOT_PASSWORD=$(cat /run/secrets/db_root_password)
+DB_PASSWORD=$(cat /run/secrets/db_password)
 
 
-
-
-
-if [! -d "/var/lib/mysql/mysql"]; then
-	#
-	#
-else
-	#
-
+if [ ! -d "/var/lib/mysql/mysql" ] ; then
+	mysqld --user=mysql &
+	until mysqladmin ping --silent; do
+		sleep 1
+	done
+	mysql -u root <<-EOSQL
+	CREATE DATABASE IF NOT EXISTS wordpress;
+	CREATE USER 'wpuser'@'%' IDENTIFIED BY '$DB_PASSWORD';
+	GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'%';
+	ALTER user 'root'@'localhost' IDENTIFIED BY '$DB_ROOT_PASSWORD';
+	EOSQL
+	mysqladmin -u root -p"$DB_ROOT_PASSWORD" shutdown 
 fi
+exec mysqld_safe
