@@ -8,15 +8,39 @@ services:
            secrets:
               - db_root_password
               - db_password
+           networks:
+              - inception
+
+        wordpress: 
+           build: ./requirements/wordpress
+           image: ft_wordpress
+           container_name: wordpress
+           volumes: 
+             - wordpress_data:/var/www/html
+           secrets:
+             - admin_password
+             - user_password
+             - db_password
+           networks:
+             - inception
+
 
 
 
 volumes:
         mariadb_data:
-
+        wordpress_data:
 
 secrets:
         db_root_password:
                 file: ./secrets/db_root_password.txt
         db_password:
                 file: ./secrets/db_password.txt
+        admin_password : 
+                file: ./secrets/admin_password.txt
+        user_password : 
+                file:  ./secrets/user_password.txt
+
+
+networks: 
+      inception:
