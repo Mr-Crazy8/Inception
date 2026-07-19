@@ -1,7 +1,7 @@
 services:
         mariadb:
            build: ./requirements/mariadb
-           image: ft_mariadb
+           image: ${MARIADB_IMAGE}
            container_name: mariadb
            volumes:
               - mariadb_data:/var/lib/mysql
@@ -10,10 +10,16 @@ services:
               - db_password
            networks:
               - inception
-
+           healthcheck:
+              test: ["CMD-SHELL", "mysqladmin ping -u root -p\"$(cat /run/secrets/db_root_password)\""]
+              interval: 15s
+              timeout: 5s
+              retries: 5
+              start_period: 30s
+           restart: unless-stopped
         wordpress: 
            build: ./requirements/wordpress
-           image: ft_wordpress
+           image: ${WORDPRESS_IMAGE}
            container_name: wordpress
            volumes: 
              - wordpress_data:/var/www/html
@@ -23,10 +29,13 @@ services:
              - db_password
            networks:
              - inception
-
-
-
-
+           depends_on:
+             mariadb:
+                  condition: service_healthy
+           restart: unless-stopped
+           environment:
+                DOMAIN_NAME: ${DOMAIN_NAME}
+                ADMIN_USER: ${ADMIN_USER}
 volumes:
         mariadb_data:
         wordpress_data:
