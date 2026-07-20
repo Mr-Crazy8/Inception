@@ -7,5 +7,6 @@ RUN apt-get update && apt-get install -y php php-fpm \
     && chmod +x wp-cli.phar && mv wp-cli.phar /usr/local/bin/wp
 
 COPY tools/init.sh /init.sh
+COPY conf/www.conf /etc/php/8.2/fpm/pool.d/www.conf
 RUN chmod +x /init.sh
 ENTRYPOINT ["/init.sh"]
