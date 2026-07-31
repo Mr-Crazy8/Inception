@@ -13,8 +13,8 @@ if [ ! -d "/var/lib/mysql/mysql" ] ; then
 	done
 	mysql -u root <<-EOSQL
 	CREATE DATABASE IF NOT EXISTS wordpress;
-	CREATE USER 'wpuser'@'%' IDENTIFIED BY '$DB_PASSWORD';
-	GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'%';
+	CREATE USER '$DATABASE_USER'@'%' IDENTIFIED BY '$DB_PASSWORD';
+	GRANT ALL PRIVILEGES ON $DATABASE_NAME.* TO '$DATABASE_USER'@'%';
 	ALTER user 'root'@'localhost' IDENTIFIED BY '$DB_ROOT_PASSWORD';
 	EOSQL
 	mysqladmin -u root -p"$DB_ROOT_PASSWORD" shutdown 

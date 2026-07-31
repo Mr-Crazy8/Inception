@@ -1,0 +1,76 @@
+what is the diffrent between apt-get and apt and why we use apt-get ? 
+
+
+
+can you pls explain and break down the Dockerfile for nginx : 
+
+FROM debian:bookworm
+RUN apt-get update && apt-get install -y nginx openssl && mkdir -p /etc/nginx/ssl/ &&\
+    openssl req -x509 -newkey rsa:2048 -keyout         \
+    /etc/nginx/ssl/nginx.key -out /etc/nginx/ssl/nginx.crt -days 365 \
+    -nodes -subj "/C=MA/ST=Khouribga/L=Khouribga/O=42/CN=anel-men.42.fr"
+
+COPY conf/nginx.conf /etc/nginx/nginx.conf
+
+CMD ["nginx", "-g", "daemon off;"]
+
+
+
+can you pls explain and break down the nginx.conf file :
+
+events {}
+
+
+
+http {
+
+    server
+    {
+    listen 443 ssl;
+    server_name anel-men.42.fr;
+
+    ssl_certificate      /etc/nginx/ssl/nginx.crt;
+    ssl_certificate_key  /etc/nginx/ssl/nginx.key;
+    ssl_protocols        TLSv1.2 TLSv1.3;
+
+    root /var/www/html;
+    index index.php;
+
+    location / {
+        try_files $uri $uri/ /index.php$is_args$args;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass wordpress:9000;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+    }
+
+}
+
+
+can you pls explain this file in detailed for wordpress conf :
+
+
+[www]
+
+user = www-data
+group = www-data
+
+
+listen = 0.0.0.0:9000
+
+listen.owner = www-data
+listen.group = www-data
+pm = dynamic
+
+pm.max_children = 5
+
+pm.start_servers = 2
+
+pm.min_spare_servers = 1
+
+
+pm.max_spare_servers = 3
