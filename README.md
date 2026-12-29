@@ -4,42 +4,89 @@
 
 ## Description
 
-Inception deploys a small infrastructure with Docker: a WordPress site
-backed by MariaDB, served exclusively over HTTPS through an NGINX reverse
-proxy. Each service runs in its own container, built from a custom
-Dockerfile (`FROM debian:bookworm`, no pre-built third-party images), and
-the stack is orchestrated with Docker Compose and a wrapping Makefile.
+A WordPress site that runs in three Docker containers: NGINX, WordPress and MariaDB. I wrote the Dockerfile for each one, starting from plain Debian, and one `make` starts everything.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg"><img src="assets/stack-light.svg" width="100%" alt="mariadb, wordpress and nginx start one after the other. A request from the browser goes through nginx and wordpress to mariadb, and the page comes back."></picture>
+
+The database starts first, and WordPress waits until it is healthy. NGINX is the only door from outside. A request goes through it to WordPress, WordPress asks the database, and the page comes back.
 
 ## Instructions
 
-**Prerequisites:** Docker, Docker Compose, and `anel-men.42.fr` mapped to
-`127.0.0.1` in `/etc/hosts`.
+You need Linux with Docker, Docker Compose, `make` and `sudo`.
 
+**1. Get the code**
+
+```sh
+git clone https://github.com/Mr-Crazy8/Inception.git
+cd Inception
 ```
-git clone <repo-url> && cd inception
-# fill in the secrets/ and .env files expected by srcs/docker-compose.yml
+
+**2. Write the settings** in a new file, `srcs/.env`:
+
+```sh
+DOMAIN_NAME=anel-men.42.fr
+ADMIN_USER=anel-men
+DATABASE_USER=wpuser
+DATABASE_NAME=wordpress
+```
+
+Keep `wpuser` and `wordpress` as they are, because the WordPress script uses these names.
+
+**3. Make the passwords.** This writes four random ones:
+
+```sh
+mkdir -p srcs/secrets
+for name in db_root_password db_password admin_password user_password; do
+  openssl rand -hex 16 > srcs/secrets/$name.txt
+done
+```
+
+Never commit `srcs/.env` or `srcs/secrets`.
+
+**4. Point the address to your computer**
+
+```sh
+echo "127.0.0.1 anel-men.42.fr" | sudo tee -a /etc/hosts
+```
+
+**5. Start it**
+
+```sh
 make
 ```
 
-Then visit `https://anel-men.42.fr` (accept the self-signed cert warning).
+Open `https://anel-men.42.fr`. The browser shows a warning because the certificate is self-signed, so accept it to continue. To log in, go to `/wp-admin` with the name in `ADMIN_USER` and the password in `admin_password.txt`.
 
-| Target | Effect |
-|---|---|
-| `make` / `make up` | build images and start all containers |
-| `make down` | stop and remove containers |
-| `make clean` | remove containers, images, networks |
-| `make fclean` | full clean, incl. volumes and persisted data |
-| `make re` | `fclean` then a fresh `make` |
+| Command | What it does |
+| :-- | :-- |
+| `make` | Build the images and start everything |
+| `make stop` | Stop the containers |
+| `make start` | Start them again |
+| `make down` | Remove the containers |
+| `make clean` | Remove the containers, images and volumes |
 
-See `USER_DOC.md` for day-to-day usage and `DEV_DOC.md` for developer
-setup and internals.
+The site and the database are saved in `/home/anel-men/data`, so they are still there after all of these commands.
 
-## Project Description
+## Project description
 
-Sources live under `srcs/`, one directory per service (`nginx/`,
-`wordpress/`, `mariadb/`), each with its own Dockerfile, config files, and
-entrypoint script. `docker-compose.yml` ties them together: network,
-named volumes, secrets, and build contexts.
+| Container | What it does |
+| :-- | :-- |
+| `nginx` | Receives HTTPS on port 443, with TLS 1.2 or 1.3 only |
+| `wordpress` | Runs the site with PHP-FPM, on port 9000 inside the network |
+| `mariadb` | Keeps the posts and users, on port 3306 inside the network |
+
+The first time, a script in the `wordpress` container downloads WordPress, connects it to the database and creates two users. The `mariadb` one creates the database. After that, both scripts see that the work is done and skip it.
+
+```text
+srcs/
+├── docker-compose.yml      the three services, the network, the volumes and the secrets
+└── requirements/
+    ├── mariadb/            Dockerfile, config and first-start script
+    ├── nginx/              Dockerfile and config
+    └── wordpress/          Dockerfile, config and first-start script
+```
+
+### Why it is built this way
 
 **VM vs Docker** — A VM virtualizes hardware: a hypervisor boots a full
 guest OS (own kernel, own init) per VM. A container virtualizes the OS
@@ -53,8 +100,7 @@ services rebuilt constantly during dev, that trade-off favors Docker.
 process in the container and show up in `docker inspect`; if hardcoded
 in a Dockerfile/Compose file they end up in Git in plaintext. Docker
 secrets are mounted as tmpfs files under `/run/secrets/` only for
-services granted access, and never baked into an image layer or committed
-to source control. This project uses secrets for every credential (DB
+services granted access, and never baked into an image layer. This project uses secrets for every credential (DB
 passwords, WP admin password) and plain env vars only for non-sensitive
 config (DB name, site URL).
 
@@ -89,3 +135,5 @@ on networking/volumes/registry internals, and line-by-line review of
 already-written Dockerfiles/scripts to verify understanding. All
 Dockerfiles, configs, and scripts in this repo were written and debugged
 manually.
+
+Made by [Anas El Mendili](https://github.com/Mr-Crazy8).
